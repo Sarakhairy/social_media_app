@@ -8,6 +8,7 @@ class MyButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return InkWell(
+      onTap: onTap,
       child: Container(
         padding: const EdgeInsets.all(25),
         decoration: BoxDecoration(

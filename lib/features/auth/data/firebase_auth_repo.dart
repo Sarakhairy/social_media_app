@@ -1,29 +1,42 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:social_media_app/features/auth/domain/entities/app_user.dart';
 import 'package:social_media_app/features/auth/domain/repos/auth_repo.dart';
 
 class FirebaseAuthRepo implements AuthRepo {
   FirebaseAuth firebaseAuth = FirebaseAuth.instance;
+  final FirebaseFirestore firebaseFirestore = FirebaseFirestore.instance;
   @override
   AppUser? getCurrentUser() {
     User? user = firebaseAuth.currentUser;
     if (user != null) {
       return AppUser(
-          uid: user.uid, email: user.email ?? '', name: user.displayName ?? '');
+        uid: user.uid,
+        email: user.email ?? '',
+        name: user.displayName ?? '',
+      );
     }
     return null;
   }
 
   @override
-  Future<AppUser?> loginWithEmailAndPassword(String email, String password) async{
-    try{
-      UserCredential userCredential = await firebaseAuth.signInWithEmailAndPassword(email: email, password: password);
+  Future<AppUser?> loginWithEmailAndPassword(
+    String email,
+    String password,
+  ) async {
+    try {
+      UserCredential userCredential = await firebaseAuth
+          .signInWithEmailAndPassword(email: email, password: password);
       User? user = userCredential.user;
-      if(user!=null){
-        return AppUser(uid: user.uid, email: user.email??'', name: user.displayName??'');
+      if (user != null) {
+        return AppUser(
+          uid: user.uid,
+          email: user.email ?? '',
+          name: user.displayName ?? '',
+        );
       }
       return null;
-    }catch(e){
+    } catch (e) {
       throw Exception('Login failed: $e');
     }
   }
@@ -34,21 +47,47 @@ class FirebaseAuthRepo implements AuthRepo {
   }
 
   @override
-  Future<AppUser?> registerWithEmailAndPassword(
-    String email,
-    String password,
-    String name,
-  ) async{
-    try{
-      UserCredential userCredential = await firebaseAuth.createUserWithEmailAndPassword(email: email, password: password);
-      User? user = userCredential.user;
-      if(user!=null){
-        await user.updateDisplayName(name);
-        return AppUser(uid: user.uid, email: user.email??'', name: name);
-      }
-      return null;
-    }catch(e){
-      throw Exception('Registration failed: $e');
+Future<AppUser?> registerWithEmailAndPassword(
+  String email,
+  String password,
+  String name,
+) async {
+  try {
+     
+    await firebaseAuth.createUserWithEmailAndPassword(
+      email: email,
+      password: password,
+    );
+
+    UserCredential loginCredential = await firebaseAuth.signInWithEmailAndPassword(
+      email: email,
+      password: password,
+    );
+
+    User? user = loginCredential.user;
+
+    if (user != null) {
+      await user.updateDisplayName(name);
+
+      AppUser appUser = AppUser(
+        uid: user.uid,
+        email: user.email ?? '',
+        name: name,
+      );
+
+      // حفظ البيانات في Firestore
+      await firebaseFirestore
+          .collection('users')
+          .doc(appUser.uid)
+          .set(appUser.toJson());
+
+      return appUser;
     }
+
+    return null;
+  } catch (e) {
+    throw Exception('Registration failed: $e');
   }
 }
+
+ }
