@@ -5,12 +5,12 @@ import 'package:social_media_app/features/auth/presentation/cubits/auth_states.d
 
 class AuthCubit extends Cubit<AuthState> {
   final AuthRepo authRepo;
-  AppUser? _currentUser;
+  AppUser? currentUser;
   AuthCubit(this.authRepo) : super(AuthInitial());
   void checkAuth() {
     final user = authRepo.getCurrentUser();
     if (user != null) {
-      _currentUser = user;
+      currentUser = user;
       emit(Authenticated(user));
     } else {
       emit(Unauthenticated());
@@ -22,7 +22,7 @@ class AuthCubit extends Cubit<AuthState> {
         emit(AuthLoading());
       final user = await authRepo.loginWithEmailAndPassword(email, password);
       if (user != null) {
-        _currentUser = user;
+        currentUser = user;
         emit(Authenticated(user));
       } else {
         emit(Unauthenticated());
@@ -42,7 +42,7 @@ class AuthCubit extends Cubit<AuthState> {
         name,
       );
       if (user != null) {
-        _currentUser = user;
+        currentUser = user;
         emit(Authenticated(user));
       } else {
         emit(Unauthenticated());
@@ -57,7 +57,7 @@ class AuthCubit extends Cubit<AuthState> {
     emit(AuthLoading());
     try {
       await authRepo.logout();
-      _currentUser = null;
+      currentUser = null;
       emit(Unauthenticated());
     } catch (e) {
       emit(AuthError(e.toString()));
