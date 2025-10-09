@@ -8,11 +8,15 @@ class BioBox extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.all(25),
+      margin: const EdgeInsets.symmetric(horizontal: 25),
       width: double.infinity,
       decoration: BoxDecoration(
         color: Theme.of(context).colorScheme.secondary,
+        borderRadius: BorderRadius.circular(12)
       ),
-    child: Text(text.isNotEmpty? text: 'Empty bio.. '),
+    child: Text(text.isNotEmpty? text: 'Empty bio.. ',style: TextStyle(
+      color: Theme.of(context).colorScheme.inversePrimary
+    ),),
     );
   }
 }

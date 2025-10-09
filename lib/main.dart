@@ -1,7 +1,9 @@
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import 'package:social_media_app/app.dart';
 import 'package:social_media_app/firebase_options.dart';
+import 'package:social_media_app/themes/theme_provider.dart';
 
 
 void main() async{
@@ -9,5 +11,7 @@ void main() async{
   await Firebase.initializeApp(
     options: DefaultFirebaseOptions.currentPlatform,
   );
-  runApp( MyApp());
+  runApp( ChangeNotifierProvider(
+    create: (context)=>ThemeProvider(),
+    child: MyApp()));
 }

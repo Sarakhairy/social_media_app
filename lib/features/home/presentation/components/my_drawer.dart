@@ -4,6 +4,7 @@ import 'package:social_media_app/features/auth/presentation/components/my_button
 import 'package:social_media_app/features/auth/presentation/cubits/auth_cubit.dart';
 import 'package:social_media_app/features/home/presentation/components/my_drawer_tile.dart';
 import 'package:social_media_app/features/profile/presentation/pages/profile_page.dart';
+import 'package:social_media_app/features/settings/pages/settings_page.dart';
 
 class MyDrawer extends StatelessWidget {
   const MyDrawer({super.key});
@@ -43,7 +44,7 @@ class MyDrawer extends StatelessWidget {
                   Navigator.of(context).push(
                     MaterialPageRoute(
                       builder: (context) {
-                        return ProfilePage(uid: uid,);
+                        return ProfilePage(uid: uid);
                       },
                     ),
                   );
@@ -57,7 +58,15 @@ class MyDrawer extends StatelessWidget {
               MyDrawerTile(
                 title: 'S E T T  I N G S',
                 icon: Icons.settings,
-                onTap: () {},
+                onTap: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (context) {
+                        return SettingsPage();
+                      },
+                    ),
+                  );
+                },
               ),
               Spacer(),
               MyDrawerTile(

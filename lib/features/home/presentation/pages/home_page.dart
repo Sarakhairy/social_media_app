@@ -1,5 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:provider/provider.dart';
+import 'package:social_media_app/features/home/domain/entities/post.dart';
+import 'package:social_media_app/features/home/presentation/components/my_alert_dialog.dart';
 import 'package:social_media_app/features/home/presentation/components/my_drawer.dart';
+import 'package:social_media_app/features/home/presentation/components/my_post_tile.dart';
+import 'package:social_media_app/features/home/presentation/cubits/home_cubit.dart';
+import 'package:social_media_app/features/home/presentation/cubits/home_state.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -9,14 +16,81 @@ class HomePage extends StatefulWidget {
 }
 
 class _HomePageState extends State<HomePage> {
+  final _messageController = TextEditingController();
+  void _openPostMessageBox() {
+    showDialog(
+      context: context,
+      builder: (context) {
+        return MyAlertDialog(
+          textController: _messageController,
+          hintText: "What's on your mind?",
+          onPressedText: 'Post',
+          onPressed: () async {
+            Navigator.of(context).pop();
+            await postMessage(_messageController.text);
+          },
+        );
+      },
+    );
+  }
+
+  Future<void> postMessage(String message) async {
+    await context.read<HomeCubit>().postMessage(message);
+  }
+
+  Future<void> loadAllPosts() async {
+    await context.read<HomeCubit>().loadAllPosts();
+  }
+
+  @override
+  void initState() {
+    loadAllPosts();
+    super.initState();
+  }
+
   @override
   Widget build(BuildContext context) {
-    return  Scaffold(
+    return Scaffold(
       appBar: AppBar(
         centerTitle: true,
-        title: const Text("Home"),
+        title: Text(
+          "Home",
+          style: TextStyle(color: Theme.of(context).colorScheme.primary),
+        ),
       ),
       drawer: MyDrawer(),
+      floatingActionButton: FloatingActionButton(
+        onPressed: _openPostMessageBox,
+        child: const Icon(Icons.add),
+      ),
+      body: BlocBuilder<HomeCubit, HomeState>(
+        builder: (context, state) {
+          if (state is HomeLoading) {
+            return Center(child: CircularProgressIndicator());
+          }
+          if (state is HomeLoaded) {
+            return _buildPostList(context.read<HomeCubit>().allPosts);
+          }
+          if (state is HomeError) {
+            ScaffoldMessenger.of(
+              context,
+            ).showSnackBar(SnackBar(content: Text(state.message)));
+          }
+          return Text("No Posts Exists");
+        },
+      ),
     );
+  }
+
+  Widget _buildPostList(List<Post> posts) {
+    return posts.isEmpty
+        ? const Center(child: Text('Nothing here'))
+        : ListView.builder(
+            itemCount: posts.length,
+            itemBuilder: (context, index) {
+              final post = posts[index];
+              return MyPostTile(post: post);
+            },
+          );
   }
 }

@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:social_media_app/features/auth/domain/entities/app_user.dart';
 import 'package:social_media_app/features/auth/presentation/cubits/auth_cubit.dart';
+import 'package:social_media_app/features/home/presentation/components/my_post_tile.dart';
+import 'package:social_media_app/features/home/presentation/cubits/home_cubit.dart';
 import 'package:social_media_app/features/profile/presentation/components/bio_box.dart';
 import 'package:social_media_app/features/profile/presentation/cubits/profile_cubit.dart';
 import 'package:social_media_app/features/profile/presentation/cubits/profile_states.dart';
@@ -27,6 +29,7 @@ class _ProfilePageState extends State<ProfilePage> {
 
   @override
   Widget build(BuildContext context) {
+    final allUserPosts = context.read<HomeCubit>().filterUserPosts(widget.uid);
     return BlocBuilder<ProfileCubit, ProfileState>(
       builder: (context, state) {
         if (state is ProfileLoaded) {
@@ -41,7 +44,7 @@ class _ProfilePageState extends State<ProfilePage> {
                     Navigator.of(context).push(
                       MaterialPageRoute(
                         builder: (context) {
-                          return EditProfilePage(user: state.profileUser,);
+                          return EditProfilePage(user: state.profileUser);
                         },
                       ),
                     );
@@ -50,8 +53,12 @@ class _ProfilePageState extends State<ProfilePage> {
                 ),
               ],
             ),
-            body: Column(
+            body: ListView(
+              
               children: [
+                Column(
+                  
+                  children: [
                 Text(
                   currentUser!.email,
                   style: TextStyle(
@@ -62,6 +69,7 @@ class _ProfilePageState extends State<ProfilePage> {
                 Container(
                   decoration: BoxDecoration(
                     color: Theme.of(context).colorScheme.secondary,
+                    borderRadius: BorderRadius.circular(25),
                   ),
                   height: 120,
                   width: 120,
@@ -75,24 +83,12 @@ class _ProfilePageState extends State<ProfilePage> {
                   ),
                 ),
                 const SizedBox(height: 25),
-                Row(
-                  children: [
-                    Text(
-                      'Bio',
-                      style: TextStyle(
-                        color: Theme.of(context).colorScheme.primary,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                BioBox(text: state.profileUser.bio),
                 Padding(
-                  padding: const EdgeInsets.only(left: 10),
+                  padding: EdgeInsetsGeometry.symmetric(horizontal: 25),
                   child: Row(
                     children: [
                       Text(
-                        "Posts",
+                        'Bio',
                         style: TextStyle(
                           color: Theme.of(context).colorScheme.primary,
                         ),
@@ -100,8 +96,35 @@ class _ProfilePageState extends State<ProfilePage> {
                     ],
                   ),
                 ),
-              ],
-            ),
+                const SizedBox(height: 10),
+                BioBox(text: state.profileUser.bio),
+                
+                Padding(
+                  padding: EdgeInsetsGeometry.only(top: 20, left: 25),
+                  child: SizedBox(
+                    width: double.infinity,
+                    child: Text(
+                      "Posts",
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.primary,
+                      ),
+                    ),
+                  ),
+                ),
+                allUserPosts.isEmpty
+                    ? const Center(child: Text("No posts yet ..."))
+                    : ListView.builder(
+                        itemCount: allUserPosts.length,
+                        shrinkWrap: true,
+                        physics: NeverScrollableScrollPhysics(),
+                        itemBuilder: (context, index) {
+                          final post = allUserPosts[index];
+                          return MyPostTile(post: post);
+                        },
+                      ),
+                  ],
+                )
+              ] ),
           );
         } else if (state is ProfileLoading) {
           return const Scaffold(
