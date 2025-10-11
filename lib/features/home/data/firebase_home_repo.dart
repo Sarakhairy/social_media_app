@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/gestures.dart';
 import 'package:social_media_app/features/home/domain/entities/post.dart';
 import 'package:social_media_app/features/home/domain/repos/home_repo.dart';
 import 'package:social_media_app/features/home/presentation/pages/home_page.dart';
@@ -48,6 +49,40 @@ class FirebaseHomeRepo extends HomeRepo {
       return [];
     }
   }
-  
-  
+
+  @override
+  Future<void> deletePost(String postId) async {
+    try {
+      await firebaseFirestore.collection('Posts').doc(postId).delete();
+    } catch (e) {
+      throw Exception('$e');
+    }
+  }
+  @override
+  Future<void> toggleLike(String postId) async {
+    try {
+      String uid = _auth.currentUser!.uid;
+      DocumentReference postDoc = firebaseFirestore
+          .collection("Posts")
+          .doc(postId);
+      await firebaseFirestore.runTransaction((transaction) async {
+        DocumentSnapshot postSnapshot = await transaction.get(postDoc);
+        List<String> likedBy = List<String>.from(postSnapshot['likedBy'] ?? []);
+        int currentLikeCount = postSnapshot['likes'];
+        if (!likedBy.contains(uid)) {
+          likedBy.add(uid);
+          currentLikeCount++;
+        } else {
+          likedBy.remove(uid);
+          currentLikeCount--;
+        }
+        transaction.update(postDoc, {
+          'likes': currentLikeCount,
+          'likedBy': likedBy,
+        });
+      });
+    } catch (e) {
+      throw Exception(e);
+    }
+  }
 }

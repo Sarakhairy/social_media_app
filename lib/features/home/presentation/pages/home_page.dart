@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:provider/provider.dart';
 import 'package:social_media_app/features/home/domain/entities/post.dart';
 import 'package:social_media_app/features/home/presentation/components/my_alert_dialog.dart';
 import 'package:social_media_app/features/home/presentation/components/my_drawer.dart';
 import 'package:social_media_app/features/home/presentation/components/my_post_tile.dart';
 import 'package:social_media_app/features/home/presentation/cubits/home_cubit.dart';
 import 'package:social_media_app/features/home/presentation/cubits/home_state.dart';
+import 'package:social_media_app/features/home/presentation/pages/post_page.dart';
 import 'package:social_media_app/features/profile/presentation/pages/profile_page.dart';
 
 class HomePage extends StatefulWidget {
@@ -17,6 +17,7 @@ class HomePage extends StatefulWidget {
 }
 
 class _HomePageState extends State<HomePage> {
+  late var posts;
   final _messageController = TextEditingController();
   void _openPostMessageBox() {
     showDialog(
@@ -46,6 +47,7 @@ class _HomePageState extends State<HomePage> {
   @override
   void initState() {
     loadAllPosts();
+posts =context.read<HomeCubit>().allPosts;
     super.initState();
   }
 
@@ -70,7 +72,8 @@ class _HomePageState extends State<HomePage> {
             return Center(child: CircularProgressIndicator());
           }
           if (state is HomeLoaded) {
-            return _buildPostList(context.read<HomeCubit>().allPosts);
+            posts = context.read<HomeCubit>().allPosts;
+            return _buildPostList(posts);
           }
           if (state is HomeError) {
             ScaffoldMessenger.of(
@@ -100,6 +103,17 @@ class _HomePageState extends State<HomePage> {
                       },
                     ),
                   );
+                },
+                onPostTap: () async{
+                  await Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (context) {
+                        return PostPage(post: post);
+                      },
+                    ),
+                  );
+                    await context.read<HomeCubit>().loadAllPosts();
+
                 },
               );
             },

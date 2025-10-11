@@ -1,58 +1,164 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:social_media_app/features/auth/presentation/cubits/auth_cubit.dart';
 import 'package:social_media_app/features/home/domain/entities/post.dart';
+import 'package:social_media_app/features/home/presentation/cubits/home_cubit.dart';
 
 class MyPostTile extends StatefulWidget {
   final Post post;
   final void Function()? onUserTap;
-  const MyPostTile({super.key, required this.post, this.onUserTap, });
+  final void Function()? onPostTap;
+  const MyPostTile({
+    super.key,
+    required this.post,
+    this.onUserTap,
+    this.onPostTap,
+  });
 
   @override
   State<MyPostTile> createState() => _MyPostTileState();
 }
 
 class _MyPostTileState extends State<MyPostTile> {
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: EdgeInsets.all(20),
-      margin: EdgeInsets.symmetric(horizontal: 25, vertical: 5),
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.secondary,
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          InkWell(
-            onTap: widget.onUserTap,
-            child: Row(
-              children: [
-                Icon(Icons.person, color: Theme.of(context).colorScheme.primary),
-                const SizedBox(width: 10),
-                Text(
-                  widget.post.name,
-                  style: TextStyle(
-                    color: Theme.of(context).colorScheme.primary,
-                    fontWeight: FontWeight.bold,
-                  ),
+  void _togglelikePost() async {
+    try {
+      setState(() {
+        
+      });
+      await context.read<HomeCubit>().toggleLike(widget.post.id);
+    } catch (e) {
+      print(e);
+    }
+  }
+
+  _showOptions() {
+    String currentUid = context.read<AuthCubit>().currentUser!.uid;
+    final bool onwPost = widget.post.uid == currentUid;
+    showModalBottomSheet(
+      context: context,
+      builder: (context) {
+        return SafeArea(
+          child: Wrap(
+            children: [
+              if (onwPost)
+                ListTile(
+                  leading: const Icon(Icons.delete),
+                  title: const Text("Delete"),
+                  onTap: () async {
+                    Navigator.of(context).pop();
+                    await context.read<HomeCubit>().deletePost(widget.post.id);
+                  },
+                )
+              else ...[
+                ListTile(
+                  leading: const Icon(Icons.flag),
+                  title: const Text("Report"),
+                  onTap: () {
+                    Navigator.of(context).pop();
+                  },
                 ),
-                const SizedBox(width: 5),
-                Text(
-                  '${widget.post.email}',
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(color: Theme.of(context).colorScheme.primary),
+                ListTile(
+                  leading: const Icon(Icons.block),
+                  title: const Text("Block user"),
+                  onTap: () {
+                    Navigator.of(context).pop();
+                  },
                 ),
               ],
-            ),
+              ListTile(
+                leading: const Icon(Icons.cancel),
+                title: const Text("Cancel"),
+                onTap: () {
+                  Navigator.of(context).pop();
+                },
+              ),
+            ],
           ),
-          const SizedBox(height: 20),
-          Text(
-            widget.post.message,
-            style: TextStyle(
-              color: Theme.of(context).colorScheme.inversePrimary,
+        );
+      },
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    bool likedByCurrentUser = context
+        .read<HomeCubit>()
+        .isPostLikedByCurrentUser(widget.post.id);
+         int likeCount = context
+        .read<HomeCubit>()
+        .getLikeCount(widget.post.id);
+    return InkWell(
+      onTap: widget.onPostTap,
+      child: Container(
+        padding: EdgeInsets.all(20),
+        margin: EdgeInsets.symmetric(horizontal: 25, vertical: 5),
+        decoration: BoxDecoration(
+          color: Theme.of(context).colorScheme.secondary,
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            InkWell(
+              onTap: widget.onUserTap,
+              child: Row(
+                children: [
+                  Icon(
+                    Icons.person,
+                    color: Theme.of(context).colorScheme.primary,
+                  ),
+                  const SizedBox(width: 10),
+                  Text(
+                    widget.post.name,
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.primary,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const SizedBox(width: 5),
+                  Text(
+                    '${widget.post.email}',
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.primary,
+                    ),
+                  ),
+                  Spacer(),
+                  IconButton(
+                    onPressed: _showOptions,
+                    icon: Icon(Icons.more_horiz),
+                  ),
+                ],
+              ),
             ),
-          ),
-        ],
+            const SizedBox(height: 20),
+            Text(
+              widget.post.message,
+              style: TextStyle(
+                color: Theme.of(context).colorScheme.inversePrimary,
+              ),
+            ),
+            const SizedBox(height: 20),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.start,
+              children: [
+                InkWell(
+                  onTap: _togglelikePost,
+                  child: likedByCurrentUser
+                      ? Icon(Icons.favorite, color: Colors.red)
+                      : Icon(
+                          Icons.favorite_border,
+                          color: Theme.of(context).colorScheme.primary,
+                        ),
+                ),
+                const SizedBox(width: 5,),
+                Text(likeCount!=0? likeCount.toString():'',style: TextStyle(
+                  color: Theme.of(context).colorScheme.primary,
+                ),)
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }
