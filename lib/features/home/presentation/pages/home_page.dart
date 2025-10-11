@@ -7,6 +7,7 @@ import 'package:social_media_app/features/home/presentation/components/my_drawer
 import 'package:social_media_app/features/home/presentation/components/my_post_tile.dart';
 import 'package:social_media_app/features/home/presentation/cubits/home_cubit.dart';
 import 'package:social_media_app/features/home/presentation/cubits/home_state.dart';
+import 'package:social_media_app/features/profile/presentation/pages/profile_page.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -89,7 +90,18 @@ class _HomePageState extends State<HomePage> {
             itemCount: posts.length,
             itemBuilder: (context, index) {
               final post = posts[index];
-              return MyPostTile(post: post);
+              return MyPostTile(
+                post: post,
+                onUserTap: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (context) {
+                        return ProfilePage(uid: post.uid);
+                      },
+                    ),
+                  );
+                },
+              );
             },
           );
   }
