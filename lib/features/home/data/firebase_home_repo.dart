@@ -1,9 +1,8 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:flutter/gestures.dart';
+import 'package:social_media_app/features/home/domain/entities/comment.dart';
 import 'package:social_media_app/features/home/domain/entities/post.dart';
 import 'package:social_media_app/features/home/domain/repos/home_repo.dart';
-import 'package:social_media_app/features/home/presentation/pages/home_page.dart';
 
 class FirebaseHomeRepo extends HomeRepo {
   final FirebaseAuth _auth = FirebaseAuth.instance;
@@ -58,6 +57,7 @@ class FirebaseHomeRepo extends HomeRepo {
       throw Exception('$e');
     }
   }
+
   @override
   Future<void> toggleLike(String postId) async {
     try {
@@ -83,6 +83,53 @@ class FirebaseHomeRepo extends HomeRepo {
       });
     } catch (e) {
       throw Exception(e);
+    }
+  }
+
+  @override
+  Future<void> addComment(String postId, message) async {
+    try {
+      String uid = _auth.currentUser!.uid;
+      final userDoc = await firebaseFirestore
+          .collection('users')
+          .doc(uid)
+          .get();
+      final userData = userDoc.data();
+      Comment newComment = Comment(
+        postId: postId,
+        email: userData!['email'],
+        id: '',
+        uid: uid,
+        name: userData['name'],
+        message: message,
+        timestamp: Timestamp.now(),
+      );
+      Map<String, dynamic> newCommentMap = newComment.toMap();
+      await firebaseFirestore.collection('Comments').add(newCommentMap);
+    } catch (e) {
+      throw Exception(e.toString());
+    }
+  }
+
+  @override
+  Future<void> deleteComment(String commentId) async {
+    try {
+      await firebaseFirestore.collection('Comments').doc(commentId).delete();
+    } catch (e) {
+      throw Exception(e.toString());
+    }
+  }
+
+  @override
+  Future<List<Comment>> getComments(String postId) async {
+    try {
+      QuerySnapshot snapshot = await firebaseFirestore
+          .collection('Comments')
+          .where("postId", isEqualTo: postId)
+          .get();
+      return snapshot.docs.map((doc) => Comment.fromDomcument(doc)).toList();
+    } catch (e) {
+      return [];
     }
   }
 }

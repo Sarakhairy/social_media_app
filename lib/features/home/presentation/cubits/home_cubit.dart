@@ -2,6 +2,8 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:provider/provider.dart';
+import 'package:social_media_app/features/home/domain/entities/comment.dart';
 import 'package:social_media_app/features/home/domain/entities/post.dart';
 import 'package:social_media_app/features/home/domain/repos/home_repo.dart';
 import 'package:social_media_app/features/home/presentation/cubits/home_state.dart';
@@ -82,5 +84,28 @@ class HomeCubit extends Cubit<HomeState> {
       _likedPosts = likedPostsOriginal;
       _likeCounts = _likedCountsOriginal;
     }
+  }
+
+  final Map<String, List<Comment>> _comments = {};
+  List<Comment> getCommets(String postId) => _comments[postId] ?? [];
+  Future<void> loadComments(String postId) async {
+    final allComments = await homeRepo.getComments(postId);
+    _comments[postId] = allComments;
+  }
+
+  Future<void> addComment(String postId, String message) async {
+    try {
+      emit(HomeLoading());
+      await homeRepo.addComment(postId, message);
+      await loadComments(postId);
+      emit(HomeLoaded());
+    } catch (e) {
+      emit(HomeError(e.toString()));
+    }
+  }
+
+  Future<void> deleteComment(String commentId, postId) async {
+    await homeRepo.deleteComment(commentId);
+    await loadComments(postId);
   }
 }

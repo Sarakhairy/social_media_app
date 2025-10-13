@@ -1,7 +1,9 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:social_media_app/features/auth/presentation/cubits/auth_cubit.dart';
 import 'package:social_media_app/features/home/domain/entities/post.dart';
+import 'package:social_media_app/features/home/presentation/components/my_alert_dialog.dart';
 import 'package:social_media_app/features/home/presentation/cubits/home_cubit.dart';
 
 class MyPostTile extends StatefulWidget {
@@ -20,15 +22,54 @@ class MyPostTile extends StatefulWidget {
 }
 
 class _MyPostTileState extends State<MyPostTile> {
+  @override
+  void initState() {
+    _loadComments();
+    super.initState();
+  }
+
   void _togglelikePost() async {
     try {
-      setState(() {
-        
-      });
+      setState(() {});
       await context.read<HomeCubit>().toggleLike(widget.post.id);
     } catch (e) {
       print(e);
     }
+  }
+
+  final _commentController = TextEditingController();
+
+  void _openNewCommentBox() {
+    showDialog(
+      context: context,
+      builder: (context) {
+        return MyAlertDialog(
+          hintText: 'Type a comment',
+          onPressedText: 'Comment',
+          textController: _commentController,
+          onPressed: () async {
+            await _addComment();
+          },
+        );
+      },
+    );
+  }
+
+  Future<void> _addComment() async {
+    if (_commentController.text.trim().isEmpty) return;
+    try {
+      Navigator.of(context).pop();
+      await context.read<HomeCubit>().addComment(
+        widget.post.id,
+        _commentController.text.trim(),
+      );
+    } catch (e) {
+      print(e);
+    }
+  }
+
+  Future<void> _loadComments() async {
+    await context.read<HomeCubit>().loadComments(widget.post.id);
   }
 
   _showOptions() {
@@ -84,9 +125,11 @@ class _MyPostTileState extends State<MyPostTile> {
     bool likedByCurrentUser = context
         .read<HomeCubit>()
         .isPostLikedByCurrentUser(widget.post.id);
-         int likeCount = context
+    int likeCount = context.read<HomeCubit>().getLikeCount(widget.post.id);
+    int commentCount = context
         .read<HomeCubit>()
-        .getLikeCount(widget.post.id);
+        .getCommets(widget.post.id)
+        .length;
     return InkWell(
       onTap: widget.onPostTap,
       child: Container(
@@ -142,19 +185,47 @@ class _MyPostTileState extends State<MyPostTile> {
             Row(
               mainAxisAlignment: MainAxisAlignment.start,
               children: [
-                InkWell(
-                  onTap: _togglelikePost,
-                  child: likedByCurrentUser
-                      ? Icon(Icons.favorite, color: Colors.red)
-                      : Icon(
-                          Icons.favorite_border,
+                SizedBox(
+                  width: 60,
+                  child: Row(
+                    children: [
+                      InkWell(
+                        onTap: _togglelikePost,
+                        child: likedByCurrentUser
+                            ? Icon(Icons.favorite, color: Colors.red)
+                            : Icon(
+                                Icons.favorite_border,
+                                color: Theme.of(context).colorScheme.primary,
+                              ),
+                      ),
+                      const SizedBox(width: 5),
+                      Text(
+                        likeCount != 0 ? likeCount.toString() : '',
+                        style: TextStyle(
                           color: Theme.of(context).colorScheme.primary,
                         ),
+                      ),
+                    ],
+                  ),
                 ),
-                const SizedBox(width: 5,),
-                Text(likeCount!=0? likeCount.toString():'',style: TextStyle(
-                  color: Theme.of(context).colorScheme.primary,
-                ),)
+                InkWell(
+                  onTap: _openNewCommentBox,
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.comment,
+                        color: Theme.of(context).colorScheme.primary,
+                      ),
+                      const SizedBox(width: 5),
+                      Text(
+                        commentCount != 0 ? commentCount.toString() : '',
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.primary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               ],
             ),
           ],
