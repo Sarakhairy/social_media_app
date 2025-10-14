@@ -9,4 +9,8 @@ abstract class HomeRepo {
   Future<void> addComment(String postId, message);
   Future<void> deleteComment(String commentId);
   Future<List<Comment>> getComments(String postId);
+  Future<void> reportUser(String postId, userId);
+  Future<void> blockUser(String userId);
+  Future<void> unblockUser(String blockedUserId);
+  Future<List<String>> getBlockedUids();
 }

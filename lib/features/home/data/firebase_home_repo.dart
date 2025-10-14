@@ -132,4 +132,102 @@ class FirebaseHomeRepo extends HomeRepo {
       return [];
     }
   }
+
+  @override
+  Future<void> reportUser(String postId, userId) async {
+    final currentUserId = _auth.currentUser!.uid;
+    final report = {
+      'reportedBy': currentUserId,
+      'messageId': postId,
+      'messageOwnerId': userId,
+      'timestamp': FieldValue.serverTimestamp(),
+    };
+    await firebaseFirestore.collection('Reports').add(report);
+  }
+
+  @override
+  Future<void> blockUser(String userId) async {
+    final currentUserId = _auth.currentUser!.uid;
+    await firebaseFirestore
+        .collection('Users')
+        .doc(currentUserId)
+        .collection('BlockedUsers')
+        .doc(userId)
+        .set({});
+  }
+
+  @override
+  Future<void> unblockUser(String blockedUserId) async {
+    final currentUserId = _auth.currentUser!.uid;
+    await firebaseFirestore
+        .collection('Users')
+        .doc(currentUserId)
+        .collection('BlockedUsers')
+        .doc(blockedUserId)
+        .delete();
+  }
+
+  @override
+  Future<List<String>> getBlockedUids() async {
+    final currentUserId = _auth.currentUser!.uid;
+    final snapshot = await firebaseFirestore
+        .collection('Users')
+        .doc(currentUserId)
+        .collection("BlockedUsers")
+        .get();
+    return snapshot.docs.map((doc) => doc.id).toList();
+  }
+  Future<void> deleteUser(String uid) async {
+  final firestore = FirebaseFirestore.instance;
+
+  WriteBatch deleteBatch = firestore.batch();
+
+  DocumentReference userDoc = firestore.collection("Users").doc(uid);
+  deleteBatch.delete(userDoc);
+
+  QuerySnapshot userPosts = await firestore
+      .collection("Posts")
+      .where('uid', isEqualTo: uid)
+      .get();
+
+  for (var post in userPosts.docs) {
+    deleteBatch.delete(post.reference);
+  }
+
+  QuerySnapshot userComments = await firestore
+      .collection("Comments")
+      .where('uid', isEqualTo: uid)
+      .get();
+
+  for (var comment in userComments.docs) {
+    deleteBatch.delete(comment.reference);
+  }
+
+  await deleteBatch.commit();
+
+  WriteBatch updateBatch = firestore.batch();
+
+  QuerySnapshot allPosts = await firestore.collection('Posts').get();
+  for (QueryDocumentSnapshot post in allPosts.docs) {
+    Map<String, dynamic> postData = post.data() as Map<String, dynamic>;
+    var likedBy = postData['likedBy'] as List<dynamic>? ?? [];
+
+    if (likedBy.contains(uid)) {
+      if (postData.containsKey('likes') && postData['likes'] is int) {
+        updateBatch.update(post.reference, {
+          'likedBy': FieldValue.arrayRemove([uid]),
+          'likes': FieldValue.increment(-1),
+        });
+      } else {
+        updateBatch.update(post.reference, {
+          'likedBy': FieldValue.arrayRemove([uid]),
+        });
+      }
+    }
+  }
+
+  await updateBatch.commit();
+}
+
+  
 }

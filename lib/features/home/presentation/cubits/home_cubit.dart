@@ -7,9 +7,13 @@ import 'package:social_media_app/features/home/domain/entities/comment.dart';
 import 'package:social_media_app/features/home/domain/entities/post.dart';
 import 'package:social_media_app/features/home/domain/repos/home_repo.dart';
 import 'package:social_media_app/features/home/presentation/cubits/home_state.dart';
+import 'package:social_media_app/features/profile/data/firebase_profile_repo.dart';
+import 'package:social_media_app/features/profile/domain/entities/profile_user.dart';
+import 'package:social_media_app/features/profile/domain/repos/profile_repo.dart';
 
 class HomeCubit extends Cubit<HomeState> {
   final HomeRepo homeRepo;
+  final ProfileRepo profileRepo = FirebaseProfileRepo();
   List<Post> _allPosts = [];
   List<Post> get allPosts => _allPosts;
 
@@ -29,8 +33,10 @@ class HomeCubit extends Cubit<HomeState> {
     try {
       emit(HomeLoaded());
       final allPosts = await homeRepo.getAllPosts();
-      print('$allPosts ................');
-      _allPosts = allPosts;
+      final blockUserIds = await homeRepo.getBlockedUids();
+      _allPosts = allPosts
+          .where((post) => !blockUserIds.contains(post.uid))
+          .toList();
       initializeLikeMap();
       emit(HomeLoaded());
     } catch (e) {
@@ -108,4 +114,37 @@ class HomeCubit extends Cubit<HomeState> {
     await homeRepo.deleteComment(commentId);
     await loadComments(postId);
   }
+
+  List<ProfileUser> _blockedUsers = [];
+  List<ProfileUser> get blockedUsers => _blockedUsers;
+  Future<void> loadBlockedUsers() async {
+    final blockedUserIds = await homeRepo.getBlockedUids();
+    final blockedUsersData = await Future.wait(
+      blockedUserIds.map((id) => profileRepo.fetchUserProfile(id)),
+    );
+    _blockedUsers = blockedUsersData.whereType<ProfileUser>().toList();
+  }
+
+  Future<void> blockUser(String userId) async {
+    await homeRepo.blockUser(userId);
+    await loadBlockedUsers();
+    await loadAllPosts();
+  }
+
+  Future<void> unblockUser(String blockedUserId) async {
+    try {
+      emit(HomeLoading());
+      await homeRepo.unblockUser(blockedUserId);
+      await loadBlockedUsers();
+      await loadAllPosts();
+      emit(HomeLoaded());
+    } catch (e) {
+      emit(HomeError(e.toString()));
+    }
+  }
+
+  Future<void> reportUser(String postId, userId) async {
+    await homeRepo.reportUser(postId, userId);
+  }
+
 }

@@ -1,4 +1,3 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:social_media_app/features/auth/presentation/cubits/auth_cubit.dart';
@@ -96,6 +95,7 @@ class _MyPostTileState extends State<MyPostTile> {
                   title: const Text("Report"),
                   onTap: () {
                     Navigator.of(context).pop();
+                    _reportPostConfirmationBox();
                   },
                 ),
                 ListTile(
@@ -103,6 +103,7 @@ class _MyPostTileState extends State<MyPostTile> {
                   title: const Text("Block user"),
                   onTap: () {
                     Navigator.of(context).pop();
+                    _blockPostConfirmationBox();
                   },
                 ),
               ],
@@ -115,6 +116,65 @@ class _MyPostTileState extends State<MyPostTile> {
               ),
             ],
           ),
+        );
+      },
+    );
+  }
+
+  void _reportPostConfirmationBox() {
+    showDialog(
+      context: context,
+      builder: (context) {
+        return AlertDialog(
+          title: const Text('Report Message'),
+          content: const Text("Are you sure want to report this message?"),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: const Text('Cancel'),
+            ),
+            TextButton(
+              onPressed: () {
+                Navigator.of(context).pop();
+                context.read<HomeCubit>().reportUser(
+                  widget.post.id,
+                  widget.post.uid,
+                );
+                ScaffoldMessenger.of(
+                  context,
+                ).showSnackBar(SnackBar(content: Text("Message reported!")));
+              },
+              child: const Text('Report'),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  void _blockPostConfirmationBox() {
+    showDialog(
+      context: context,
+      builder: (context) {
+        return AlertDialog(
+          title: const Text('Block User'),
+          content: const Text("Are you sure want to block this user?"),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: const Text('Cancel'),
+            ),
+            TextButton(
+              onPressed: () {
+                Navigator.of(context).pop();
+                context.read<HomeCubit>().blockUser(widget.post.uid);
+                ScaffoldMessenger.of(
+                  context,
+                ).showSnackBar(SnackBar(content: Text("User blocked!")));
+              },
+              child: const Text('Block'),
+            ),
+          ],
         );
       },
     );

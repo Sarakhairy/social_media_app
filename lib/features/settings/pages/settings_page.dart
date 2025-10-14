@@ -2,6 +2,8 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:social_media_app/features/settings/components/my_settings_tile.dart';
+import 'package:social_media_app/features/settings/pages/account_settings_page.dart';
+import 'package:social_media_app/features/settings/pages/blocked_users_page.dart';
 import 'package:social_media_app/themes/theme_provider.dart';
 
 class SettingsPage extends StatelessWidget {
@@ -18,7 +20,9 @@ class SettingsPage extends StatelessWidget {
       ),
       body: Column(
         children: [
-          MySettingsTile(title: "Dark Mode", action: CupertinoSwitch(
+          MySettingsTile(
+            title: "Dark Mode",
+            action: CupertinoSwitch(
               value: Provider.of<ThemeProvider>(
                 context,
                 listen: false,
@@ -27,6 +31,42 @@ class SettingsPage extends StatelessWidget {
                 context,
                 listen: false,
               ).toggleTheme(),
+            ),
+          ),
+          MySettingsTile(
+            title: "Blocked Users",
+            action: IconButton(
+              onPressed: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (context) {
+                      return BlockedUsersPage();
+                    },
+                  ),
+                );
+              },
+              icon: Icon(
+                Icons.arrow_forward,
+                color: Theme.of(context).colorScheme.primary,
+              ),
+            ),
+          ),
+          MySettingsTile(
+            title: "Account Settings",
+            action: IconButton(
+              onPressed: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (context) {
+                      return AccountSettingsPage();
+                    },
+                  ),
+                );
+              },
+              icon: Icon(
+                Icons.arrow_forward,
+                color: Theme.of(context).colorScheme.primary,
+              ),
             ),
           ),
         ],

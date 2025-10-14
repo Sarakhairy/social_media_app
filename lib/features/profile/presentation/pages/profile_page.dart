@@ -39,6 +39,7 @@ class _ProfilePageState extends State<ProfilePage> {
               title: Text(state.profileUser.name),
               foregroundColor: Theme.of(context).colorScheme.primary,
               actions: [
+                if(widget.uid ==currentUser!.uid)
                 IconButton(
                   onPressed: () {
                     Navigator.of(context).push(
