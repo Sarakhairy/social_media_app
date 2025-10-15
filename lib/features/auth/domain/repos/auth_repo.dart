@@ -10,4 +10,5 @@ abstract class AuthRepo {
   Future<void> logout();
   AppUser? getCurrentUser();
   Future<void> deleteAccount(String password);
+  
 }

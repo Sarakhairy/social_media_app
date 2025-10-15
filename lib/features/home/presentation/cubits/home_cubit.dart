@@ -1,8 +1,5 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:provider/provider.dart';
 import 'package:social_media_app/features/home/domain/entities/comment.dart';
 import 'package:social_media_app/features/home/domain/entities/post.dart';
 import 'package:social_media_app/features/home/domain/repos/home_repo.dart';
@@ -147,4 +144,74 @@ class HomeCubit extends Cubit<HomeState> {
     await homeRepo.reportUser(postId, userId);
   }
 
+  final Map<String, List<String>> _followers = {};
+  final Map<String, List<String>> _following = {};
+  final Map<String, int> _followerCount = {};
+  final Map<String, int> _followingCount = {};
+  int getFollowerCount(String uid) => _followerCount[uid] ?? 0;
+  int getFollowingCount(String uid) => _followingCount[uid] ?? 0;
+  Future<void> loadUserFollowers(String uid) async {
+    final listOfFollowerUids = await homeRepo.getFollowerUids(uid);
+    _followers[uid] = listOfFollowerUids;
+    _followerCount[uid] = listOfFollowerUids.length;
+  }
+
+  Future<void> loadUserFollowing(String uid) async {
+    final listOfFollowingUids = await homeRepo.getFollowingUids(uid);
+    _following[uid] = listOfFollowingUids;
+    _followingCount[uid] = listOfFollowingUids.length;
+  }
+
+  Future<void> followUser(String targetUserId) async {
+    final currentUserId = FirebaseAuth.instance.currentUser!.uid;
+    _following.putIfAbsent(currentUserId, () => []);
+    _followers.putIfAbsent(targetUserId, () => []);
+    if (!_followers[targetUserId]!.contains(currentUserId)) {
+      _followers[targetUserId]?.add(currentUserId);
+      _followerCount[targetUserId] = (_followerCount[targetUserId] ?? 0) + 1;
+      _following[currentUserId]?.add(targetUserId);
+      _followingCount[currentUserId] =
+          (_followingCount[currentUserId] ?? 0) + 1;
+    }
+    try {
+      await homeRepo.followUser(targetUserId);
+      await loadUserFollowers(targetUserId);
+      await loadUserFollowing(currentUserId);
+    } catch (e) {
+      _followers[targetUserId]?.remove(currentUserId);
+      _followerCount[targetUserId] = (_followerCount[targetUserId] ?? 0) - 1;
+      _following[currentUserId]?.remove(targetUserId);
+      _followingCount[currentUserId] =
+          (_followingCount[currentUserId] ?? 0) - 1;
+    }
+  }
+
+  Future<void> unfollowUser(String targetUserId) async {
+    final currentUserId = FirebaseAuth.instance.currentUser!.uid;
+    _following.putIfAbsent(currentUserId, () => []);
+    _followers.putIfAbsent(targetUserId, () => []);
+    if (_followers[targetUserId]!.contains(currentUserId)) {
+      _followers[targetUserId]?.remove(currentUserId);
+      _followerCount[targetUserId] = (_followerCount[targetUserId] ?? 1) - 1;
+      _following[currentUserId]?.remove(targetUserId);
+      _followingCount[currentUserId] =
+          (_followingCount[currentUserId] ?? 1) - 1;
+    }
+    try {
+      await homeRepo.unFollowUser(targetUserId);
+      await loadUserFollowers(targetUserId);
+      await loadUserFollowing(currentUserId);
+    } catch (e) {
+      _followers[targetUserId]?.add(currentUserId);
+      _followerCount[targetUserId] = (_followerCount[targetUserId] ?? 0) + 1;
+      _following[currentUserId]?.add(targetUserId);
+      _followingCount[currentUserId] =
+          (_followingCount[currentUserId] ?? 0) + 1;
+    }
+  }
+
+  bool isFollowing(String uid) {
+    final currentUserId = FirebaseAuth.instance.currentUser!.uid;
+    return _followers[uid]?.contains(currentUserId) ?? false;
+  }
 }

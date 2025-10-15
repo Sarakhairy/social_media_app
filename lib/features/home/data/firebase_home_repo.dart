@@ -177,57 +177,109 @@ class FirebaseHomeRepo extends HomeRepo {
         .get();
     return snapshot.docs.map((doc) => doc.id).toList();
   }
+
   Future<void> deleteUser(String uid) async {
-  final firestore = FirebaseFirestore.instance;
+    final firestore = FirebaseFirestore.instance;
 
-  WriteBatch deleteBatch = firestore.batch();
+    WriteBatch deleteBatch = firestore.batch();
 
-  DocumentReference userDoc = firestore.collection("Users").doc(uid);
-  deleteBatch.delete(userDoc);
+    DocumentReference userDoc = firestore.collection("Users").doc(uid);
+    deleteBatch.delete(userDoc);
 
-  QuerySnapshot userPosts = await firestore
-      .collection("Posts")
-      .where('uid', isEqualTo: uid)
-      .get();
+    QuerySnapshot userPosts = await firestore
+        .collection("Posts")
+        .where('uid', isEqualTo: uid)
+        .get();
 
-  for (var post in userPosts.docs) {
-    deleteBatch.delete(post.reference);
-  }
+    for (var post in userPosts.docs) {
+      deleteBatch.delete(post.reference);
+    }
 
-  QuerySnapshot userComments = await firestore
-      .collection("Comments")
-      .where('uid', isEqualTo: uid)
-      .get();
+    QuerySnapshot userComments = await firestore
+        .collection("Comments")
+        .where('uid', isEqualTo: uid)
+        .get();
 
-  for (var comment in userComments.docs) {
-    deleteBatch.delete(comment.reference);
-  }
+    for (var comment in userComments.docs) {
+      deleteBatch.delete(comment.reference);
+    }
 
-  await deleteBatch.commit();
+    await deleteBatch.commit();
 
-  WriteBatch updateBatch = firestore.batch();
+    WriteBatch updateBatch = firestore.batch();
 
-  QuerySnapshot allPosts = await firestore.collection('Posts').get();
-  for (QueryDocumentSnapshot post in allPosts.docs) {
-    Map<String, dynamic> postData = post.data() as Map<String, dynamic>;
-    var likedBy = postData['likedBy'] as List<dynamic>? ?? [];
+    QuerySnapshot allPosts = await firestore.collection('Posts').get();
+    for (QueryDocumentSnapshot post in allPosts.docs) {
+      Map<String, dynamic> postData = post.data() as Map<String, dynamic>;
+      var likedBy = postData['likedBy'] as List<dynamic>? ?? [];
 
-    if (likedBy.contains(uid)) {
-      if (postData.containsKey('likes') && postData['likes'] is int) {
-        updateBatch.update(post.reference, {
-          'likedBy': FieldValue.arrayRemove([uid]),
-          'likes': FieldValue.increment(-1),
-        });
-      } else {
-        updateBatch.update(post.reference, {
-          'likedBy': FieldValue.arrayRemove([uid]),
-        });
+      if (likedBy.contains(uid)) {
+        if (postData.containsKey('likes') && postData['likes'] is int) {
+          updateBatch.update(post.reference, {
+            'likedBy': FieldValue.arrayRemove([uid]),
+            'likes': FieldValue.increment(-1),
+          });
+        } else {
+          updateBatch.update(post.reference, {
+            'likedBy': FieldValue.arrayRemove([uid]),
+          });
+        }
       }
     }
+
+    await updateBatch.commit();
   }
 
-  await updateBatch.commit();
-}
+  @override
+  Future<void> followUser(String uid) async {
+    final currentUserId = _auth.currentUser!.uid;
+    await firebaseFirestore
+        .collection('users')
+        .doc(currentUserId)
+        .collection("Following")
+        .doc(uid)
+        .set({});
+    await firebaseFirestore
+        .collection('users')
+        .doc(uid)
+        .collection("Followers")
+        .doc(currentUserId)
+        .set({});
+  }
 
-  
+  @override
+  Future<void> unFollowUser(String uid) async {
+    final currentUserId = _auth.currentUser!.uid;
+    await firebaseFirestore
+        .collection('users')
+        .doc(currentUserId)
+        .collection("Following")
+        .doc(uid)
+        .delete();
+    await firebaseFirestore
+        .collection('users')
+        .doc(uid)
+        .collection("Followers")
+        .doc(currentUserId)
+        .delete();
+  }
+
+  @override
+  Future<List<String>> getFollowerUids(String uid) async {
+    final snapshot = await firebaseFirestore
+        .collection('users')
+        .doc(uid)
+        .collection('Followers')
+        .get();
+    return snapshot.docs.map((doc) => doc.id).toList();
+  }
+    @override
+  Future<List<String>> getFollowingUids(String uid) async {
+    final snapshot = await firebaseFirestore
+        .collection('users')
+        .doc(uid)
+        .collection('Following')
+        .get();
+    return snapshot.docs.map((doc) => doc.id).toList();
+  }
 }

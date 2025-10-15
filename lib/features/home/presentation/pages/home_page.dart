@@ -30,6 +30,7 @@ class _HomePageState extends State<HomePage> {
           onPressed: () async {
             Navigator.of(context).pop();
             await postMessage(_messageController.text);
+            _messageController.clear();
           },
         );
       },
@@ -47,7 +48,7 @@ class _HomePageState extends State<HomePage> {
   @override
   void initState() {
     loadAllPosts();
-posts =context.read<HomeCubit>().allPosts;
+    posts = context.read<HomeCubit>().allPosts;
     super.initState();
   }
 
@@ -104,7 +105,7 @@ posts =context.read<HomeCubit>().allPosts;
                     ),
                   );
                 },
-                onPostTap: () async{
+                onPostTap: () async {
                   await Navigator.of(context).push(
                     MaterialPageRoute(
                       builder: (context) {
@@ -112,8 +113,7 @@ posts =context.read<HomeCubit>().allPosts;
                       },
                     ),
                   );
-                    await context.read<HomeCubit>().loadAllPosts();
-
+                  await context.read<HomeCubit>().loadAllPosts();
                 },
               );
             },

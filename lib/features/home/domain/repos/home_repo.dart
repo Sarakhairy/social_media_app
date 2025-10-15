@@ -13,4 +13,8 @@ abstract class HomeRepo {
   Future<void> blockUser(String userId);
   Future<void> unblockUser(String blockedUserId);
   Future<List<String>> getBlockedUids();
+  Future<void> followUser(String uid);
+  Future<void> unFollowUser(String uid);
+  Future<List<String>> getFollowerUids(String uid);
+  Future<List<String>> getFollowingUids(String uid);
 }
