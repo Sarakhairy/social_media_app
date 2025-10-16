@@ -1,16 +1,35 @@
-# social_media_app
+# 🌐 Social Media App
 
-A new Flutter project.
+A complete **social media mobile app** built with **Flutter**, **Cubit**, and **Clean Architecture**, using **Firebase** as the backend.
 
-## Getting Started
+This project demonstrates real-world features like posts, likes, comments, following system, user profiles, and theme switching — all designed in a clean and scalable architecture.
 
-This project is a starting point for a Flutter application.
+---
 
-A few resources to get you started if this is your first Flutter project:
+## 📱 Features
 
-- [Lab: Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Cookbook: Useful Flutter samples](https://docs.flutter.dev/cookbook)
+### 🏠 Home
+- Two tabs:
+  - **For you** → shows all users’ posts.
+  - **Following** → shows posts from people you follow.
+- Like / Unlike posts.
+- Add or delete comments.
+- Delete your own posts.
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+### 👤 Profile
+- View user profile (bio, posts, followers, following).
+- Follow / Unfollow users.
+- Edit your bio.
+- Delete your own account.
+- View all users you blocked.
+- Unblock users anytime.
+
+### ⚙️ App Management
+- Sign up / Sign in using Firebase Authentication.
+- Block or report any user.
+- Change theme (Dark / Light).
+- Search for other users.
+- Logout from the app.
+
+---
+
