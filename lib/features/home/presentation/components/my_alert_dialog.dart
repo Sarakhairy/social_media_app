@@ -4,7 +4,7 @@ class MyAlertDialog extends StatelessWidget {
   final String hintText;
   final void Function()? onPressed;
   final String onPressedText;
-  MyAlertDialog({
+ const MyAlertDialog({
     super.key,
     required this.hintText,
     this.onPressed,

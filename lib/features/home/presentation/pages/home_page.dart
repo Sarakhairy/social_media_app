@@ -18,6 +18,7 @@ class HomePage extends StatefulWidget {
 
 class _HomePageState extends State<HomePage> {
   late var posts;
+  late var followingPost;
   final _messageController = TextEditingController();
   void _openPostMessageBox() {
     showDialog(
@@ -43,46 +44,68 @@ class _HomePageState extends State<HomePage> {
 
   Future<void> loadAllPosts() async {
     await context.read<HomeCubit>().loadAllPosts();
+    setState(() {
+      posts = context.read<HomeCubit>().allPosts;
+      followingPost = context.read<HomeCubit>().followingPosts;
+    });
   }
 
   @override
   void initState() {
     loadAllPosts();
-    posts = context.read<HomeCubit>().allPosts;
     super.initState();
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        centerTitle: true,
-        title: Text(
-          "Home",
-          style: TextStyle(color: Theme.of(context).colorScheme.primary),
+    return DefaultTabController(
+      length: 2,
+      child: Scaffold(
+        appBar: AppBar(
+          centerTitle: true,
+          title: Text(
+            "Home",
+            style: TextStyle(color: Theme.of(context).colorScheme.primary),
+          ),
+          bottom: TabBar(
+            dividerColor: Colors.transparent,
+            labelColor: Theme.of(context).colorScheme.inversePrimary,
+            unselectedLabelColor: Theme.of(context).colorScheme.primary,
+            indicatorColor: Theme.of(context).colorScheme.secondary,
+            tabs: [
+              Tab(text: "For you"),
+              Tab(text: "Following"),
+            ],
+          ),
         ),
-      ),
-      drawer: MyDrawer(),
-      floatingActionButton: FloatingActionButton(
-        onPressed: _openPostMessageBox,
-        child: const Icon(Icons.add),
-      ),
-      body: BlocBuilder<HomeCubit, HomeState>(
-        builder: (context, state) {
-          if (state is HomeLoading) {
-            return Center(child: CircularProgressIndicator());
-          }
-          if (state is HomeLoaded) {
-            posts = context.read<HomeCubit>().allPosts;
-            return _buildPostList(posts);
-          }
-          if (state is HomeError) {
-            ScaffoldMessenger.of(
-              context,
-            ).showSnackBar(SnackBar(content: Text(state.message)));
-          }
-          return Text("No Posts Exists");
-        },
+        drawer: MyDrawer(),
+        floatingActionButton: FloatingActionButton(
+          backgroundColor: Colors.blue,
+          onPressed: _openPostMessageBox,
+          child: const Icon(Icons.add),
+        ),
+        body: BlocBuilder<HomeCubit, HomeState>(
+          builder: (context, state) {
+            if (state is HomeLoading) {
+              return Center(child: CircularProgressIndicator());
+            }
+            if (state is HomeLoaded) {
+              posts = context.read<HomeCubit>().allPosts;
+              return TabBarView(
+                children: [
+                  _buildPostList(posts),
+                  _buildPostList(context.read<HomeCubit>().followingPosts),
+                ],
+              );
+            }
+            if (state is HomeError) {
+              ScaffoldMessenger.of(
+                context,
+              ).showSnackBar(SnackBar(content: Text(state.message)));
+            }
+            return Text("No Posts Exists");
+          },
+        ),
       ),
     );
   }

@@ -90,34 +90,25 @@ class FirebaseAuthRepo implements AuthRepo {
 
   @override
   Future<void> deleteAccount(String password) async {
-  User? user = firebaseAuth.currentUser;
+    User? user = firebaseAuth.currentUser;
 
-  if (user != null && user.email != null) {
-    try {
-      AuthCredential credential = EmailAuthProvider.credential(
-        email: user.email!,
-        password: password,
-      );
-      await user.reauthenticateWithCredential(credential);
+    if (user != null && user.email != null) {
+      try {
+        AuthCredential credential = EmailAuthProvider.credential(
+          email: user.email!,
+          password: password,
+        );
+        await user.reauthenticateWithCredential(credential);
 
-
-      await FirebaseHomeRepo().deleteUser(user.uid);
-      await user.delete();
-
-      print("✅ Account deleted successfully.");
-    } on FirebaseAuthException catch (e) {
-      if (e.code == 'requires-recent-login') {
-        print("⚠️ Please log in again before deleting your account.");
-      } else if (e.code == 'wrong-password') {
-        print("❌ Wrong password. Could not reauthenticate user.");
-      } else {
-        print("❌ FirebaseAuth error: ${e.message}");
+        await FirebaseHomeRepo().deleteUser(user.uid);
+        await user.delete();
+      } on FirebaseAuthException catch (e) {
+        if (e.code == 'requires-recent-login') {
+        } else if (e.code == 'wrong-password') {
+        } else {}
+      } catch (e) {
+        throw Exception(e);
       }
-    } catch (e) {
-      print("❌ Unexpected error: $e");
-    }
-  } else {
-    print("⚠️ No user is currently logged in.");
+    } else {}
   }
-}
 }

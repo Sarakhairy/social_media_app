@@ -89,6 +89,7 @@ class _RegisterPageState extends State<RegisterPage> {
                               if (value == null || value.trim().isEmpty) {
                                 return "Please enter password";
                               }
+                              return null;
                             },
                             controller: pwController,
                             hintText: 'Password',

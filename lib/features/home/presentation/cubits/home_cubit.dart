@@ -12,7 +12,9 @@ class HomeCubit extends Cubit<HomeState> {
   final HomeRepo homeRepo;
   final ProfileRepo profileRepo = FirebaseProfileRepo();
   List<Post> _allPosts = [];
+  List<Post> _followingPosts = [];
   List<Post> get allPosts => _allPosts;
+  List<Post> get followingPosts => _followingPosts;
 
   HomeCubit({required this.homeRepo}) : super(HomeInitial());
   Future<void> postMessage(String message) async {
@@ -34,6 +36,7 @@ class HomeCubit extends Cubit<HomeState> {
       _allPosts = allPosts
           .where((post) => !blockUserIds.contains(post.uid))
           .toList();
+      loadFollowingPosts();
       initializeLikeMap();
       emit(HomeLoaded());
     } catch (e) {
@@ -50,6 +53,20 @@ class HomeCubit extends Cubit<HomeState> {
       emit(HomeLoading());
       await homeRepo.deletePost(postId);
       loadAllPosts();
+      emit(HomeLoaded());
+    } catch (e) {
+      emit(HomeError(e.toString()));
+    }
+  }
+
+  Future<void> loadFollowingPosts() async {
+    String currentUid = FirebaseAuth.instance.currentUser!.uid;
+    try {
+      emit(HomeLoading());
+      final followingUserIds = await homeRepo.getFollowingUids(currentUid);
+      _followingPosts = _allPosts
+          .where((post) => followingUserIds.contains(post.uid))
+          .toList();
       emit(HomeLoaded());
     } catch (e) {
       emit(HomeError(e.toString()));
@@ -73,7 +90,7 @@ class HomeCubit extends Cubit<HomeState> {
 
   Future<void> toggleLike(String postId) async {
     final likedPostsOriginal = _likedPosts;
-    final _likedCountsOriginal = _likeCounts;
+    final likedCountsOriginal = _likeCounts;
     if (_likedPosts.contains(postId)) {
       _likedPosts.remove(postId);
       _likeCounts[postId] = (_likeCounts[postId] ?? 0) - 1;
@@ -85,7 +102,7 @@ class HomeCubit extends Cubit<HomeState> {
       await homeRepo.toggleLike(postId);
     } catch (e) {
       _likedPosts = likedPostsOriginal;
-      _likeCounts = _likedCountsOriginal;
+      _likeCounts = likedCountsOriginal;
     }
   }
 
@@ -213,5 +230,58 @@ class HomeCubit extends Cubit<HomeState> {
   bool isFollowing(String uid) {
     final currentUserId = FirebaseAuth.instance.currentUser!.uid;
     return _followers[uid]?.contains(currentUserId) ?? false;
+  }
+
+  final Map<String, List<ProfileUser>> _followersProfile = {};
+  final Map<String, List<ProfileUser>> _followingProfile = {};
+  List<ProfileUser> getListOfFollowersProfile(String uid) =>
+      _followersProfile[uid] ?? [];
+  List<ProfileUser> getListOfFollowingProfile(String uid) =>
+      _followingProfile[uid] ?? [];
+  Future<void> loadUserFollowerProfiles(String uid) async {
+    try {
+      final followerIds = await homeRepo.getFollowerUids(uid);
+      List<ProfileUser> followerProfiles = [];
+      for (String followerId in followerIds) {
+        ProfileUser? followerProfile = await FirebaseProfileRepo()
+            .fetchUserProfile(followerId);
+        if (followerProfile != null) {
+          followerProfiles.add(followerProfile);
+        }
+      }
+      _followersProfile[uid] = followerProfiles;
+    } catch (e) {
+      throw Exception(e);
+    }
+  }
+
+  Future<void> loadUserFollowingProfiles(String uid) async {
+    try {
+      final followingIds = await homeRepo.getFollowingUids(uid);
+      List<ProfileUser> followingProfiles = [];
+      for (String followingId in followingIds) {
+        ProfileUser? followingProfile = await FirebaseProfileRepo()
+            .fetchUserProfile(followingId);
+        if (followingProfile != null) {
+          followingProfiles.add(followingProfile);
+        }
+      }
+      _followingProfile[uid] = followingProfiles;
+    } catch (e) {
+      throw Exception(e);
+    }
+  }
+
+  List<ProfileUser> _searchResults = [];
+  List<ProfileUser> get searchReult => _searchResults;
+  Future<void> searchUsers(String searchTerm) async {
+    try {
+      emit(HomeLoading());
+      final results = await homeRepo.searchUsers(searchTerm);
+      _searchResults = results;
+      emit(HomeLoaded());
+    } catch (e) {
+      emit(HomeError(e.toString()));
+    }
   }
 }

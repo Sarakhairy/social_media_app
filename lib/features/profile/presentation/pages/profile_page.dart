@@ -5,11 +5,13 @@ import 'package:social_media_app/features/auth/presentation/cubits/auth_cubit.da
 import 'package:social_media_app/features/home/presentation/components/my_follow_button.dart';
 import 'package:social_media_app/features/home/presentation/components/my_post_tile.dart';
 import 'package:social_media_app/features/home/presentation/cubits/home_cubit.dart';
+import 'package:social_media_app/features/home/presentation/pages/home_page.dart';
 import 'package:social_media_app/features/profile/presentation/components/bio_box.dart';
 import 'package:social_media_app/features/profile/presentation/components/my_profile_stats.dart';
 import 'package:social_media_app/features/profile/presentation/cubits/profile_cubit.dart';
 import 'package:social_media_app/features/profile/presentation/cubits/profile_states.dart';
 import 'package:social_media_app/features/profile/presentation/pages/edit_profile_page.dart';
+import 'package:social_media_app/features/profile/presentation/pages/follow_list_page.dart';
 
 class ProfilePage extends StatefulWidget {
   final String uid;
@@ -23,18 +25,28 @@ class _ProfilePageState extends State<ProfilePage> {
   late final authCubit = context.read<AuthCubit>();
   late final profileCubit = context.read<ProfileCubit>();
   late AppUser? currentUser = authCubit.currentUser;
+  late int followerCount;
+  late int followingCount;
   @override
   void initState() {
+    loadData();
     super.initState();
     profileCubit.fetchUserProfile(widget.uid);
-    loadData();
   }
 
   bool _isFollowing = false;
   Future<void> loadData() async {
-    _isFollowing = context.read<HomeCubit>().isFollowing(widget.uid);
     await context.read<HomeCubit>().loadUserFollowers(widget.uid);
     await context.read<HomeCubit>().loadUserFollowing(widget.uid);
+    final isFollowing = context.read<HomeCubit>().isFollowing(widget.uid);
+    final followers = context.read<HomeCubit>().getFollowerCount(widget.uid);
+    final following = context.read<HomeCubit>().getFollowingCount(widget.uid);
+
+    setState(() {
+      _isFollowing = isFollowing;
+      followerCount = followers;
+      followingCount = following;
+    });
   }
 
   Future<void> toggleFollow() async {
@@ -78,7 +90,7 @@ class _ProfilePageState extends State<ProfilePage> {
     final followerCount = context.read<HomeCubit>().getFollowerCount(
       widget.uid,
     );
-     final followingCount = context.read<HomeCubit>().getFollowingCount(
+    final followingCount = context.read<HomeCubit>().getFollowingCount(
       widget.uid,
     );
     return BlocBuilder<ProfileCubit, ProfileState>(
@@ -86,6 +98,19 @@ class _ProfilePageState extends State<ProfilePage> {
         if (state is ProfileLoaded) {
           return Scaffold(
             appBar: AppBar(
+              leading: IconButton(
+                onPressed: () {
+                  Navigator.of(context).pushAndRemoveUntil(
+                    MaterialPageRoute(
+                      builder: (context) {
+                        return HomePage();
+                      },
+                    ),
+                    (route)=>route.isFirst,
+                  );
+                },
+                icon: Icon(Icons.arrow_back),
+              ),
               centerTitle: true,
               title: Text(state.profileUser.name),
               foregroundColor: Theme.of(context).colorScheme.primary,
@@ -109,40 +134,54 @@ class _ProfilePageState extends State<ProfilePage> {
               children: [
                 Column(
                   children: [
-                    Text(
-                      state.profileUser.email,
-                      style: TextStyle(
-                        color: Theme.of(context).colorScheme.primary,
-                      ),
-                    ),
-                    const SizedBox(height: 25),
-                    Container(
-                      decoration: BoxDecoration(
-                        color: Theme.of(context).colorScheme.secondary,
-                        borderRadius: BorderRadius.circular(25),
-                      ),
-                      height: 120,
-                      width: 120,
-                      padding: const EdgeInsets.all(25),
-                      child: Center(
-                        child: Icon(
-                          Icons.person,
-                          size: 72,
-                          color: Theme.of(context).colorScheme.primary,
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        Text(
+                          state.profileUser.email,
+                          style: TextStyle(
+                            color: Theme.of(context).colorScheme.primary,
+                          ),
                         ),
-                      ),
+                        const SizedBox(height: 25),
+                        Container(
+                          decoration: BoxDecoration(
+                            color: Theme.of(context).colorScheme.secondary,
+                            borderRadius: BorderRadius.circular(25),
+                          ),
+                          height: 120,
+                          width: 120,
+                          padding: const EdgeInsets.all(25),
+                          child: Center(
+                            child: Icon(
+                              Icons.person,
+                              size: 72,
+                              color: Theme.of(context).colorScheme.primary,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 25),
+                        MyProfileStats(
+                          postCount: allUserPosts.length,
+                          followerCount: followerCount,
+                          followingCont: followingCount,
+                          onTap: () {
+                            Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (context) {
+                                  return FollowListPage(uid: widget.uid);
+                                },
+                              ),
+                            );
+                          },
+                        ),
+                        if (widget.uid != currentUser!.uid)
+                          MyFollowButton(
+                            isFollowing: _isFollowing,
+                            onPressed: toggleFollow,
+                          ),
+                      ],
                     ),
-                    const SizedBox(height: 25),
-                    MyProfileStats(
-                      postCount: allUserPosts.length,
-                      followerCount: followerCount,
-                      followingCont: followingCount,
-                    ),
-                    if (widget.uid != currentUser!.uid)
-                      MyFollowButton(
-                        isFollowing: _isFollowing,
-                        onPressed: toggleFollow,
-                      ),
                     Padding(
                       padding: EdgeInsetsGeometry.symmetric(horizontal: 25),
                       child: Row(

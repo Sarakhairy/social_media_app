@@ -1,5 +1,6 @@
 import 'package:social_media_app/features/home/domain/entities/comment.dart';
 import 'package:social_media_app/features/home/domain/entities/post.dart';
+import 'package:social_media_app/features/profile/domain/entities/profile_user.dart';
 
 abstract class HomeRepo {
   Future<void> postMessage(String message);
@@ -17,4 +18,5 @@ abstract class HomeRepo {
   Future<void> unFollowUser(String uid);
   Future<List<String>> getFollowerUids(String uid);
   Future<List<String>> getFollowingUids(String uid);
+  Future<List<ProfileUser>> searchUsers(String searchTerm);
 }

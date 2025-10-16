@@ -32,7 +32,7 @@ class _MyPostTileState extends State<MyPostTile> {
       setState(() {});
       await context.read<HomeCubit>().toggleLike(widget.post.id);
     } catch (e) {
-      print(e);
+      throw Exception(e);
     }
   }
 
@@ -63,7 +63,7 @@ class _MyPostTileState extends State<MyPostTile> {
         _commentController.text.trim(),
       );
     } catch (e) {
-      print(e);
+      throw Exception(e);
     }
   }
 
@@ -220,7 +220,7 @@ class _MyPostTileState extends State<MyPostTile> {
                   ),
                   const SizedBox(width: 5),
                   Text(
-                    '${widget.post.email}',
+                    widget.post.email,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       color: Theme.of(context).colorScheme.primary,

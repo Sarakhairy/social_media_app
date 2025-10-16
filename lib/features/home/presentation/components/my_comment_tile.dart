@@ -89,7 +89,7 @@ class MyCommentTile extends StatelessWidget {
                 ),
                 const SizedBox(width: 5),
                 Text(
-                  '${comment.email}',
+                  comment.email,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     color: Theme.of(context).colorScheme.primary,

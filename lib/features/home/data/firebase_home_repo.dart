@@ -3,6 +3,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:social_media_app/features/home/domain/entities/comment.dart';
 import 'package:social_media_app/features/home/domain/entities/post.dart';
 import 'package:social_media_app/features/home/domain/repos/home_repo.dart';
+import 'package:social_media_app/features/profile/domain/entities/profile_user.dart';
 
 class FirebaseHomeRepo extends HomeRepo {
   final FirebaseAuth _auth = FirebaseAuth.instance;
@@ -32,7 +33,9 @@ class FirebaseHomeRepo extends HomeRepo {
           await firebaseFirestore.collection('Posts').add(newPostMap);
         }
       }
-    } catch (e) {}
+    } catch (e) {
+      throw Exception(e);
+    }
   }
 
   @override
@@ -44,7 +47,6 @@ class FirebaseHomeRepo extends HomeRepo {
           .get();
       return snapshot.docs.map((doc) => Post.fromDocument(doc)).toList();
     } catch (e) {
-      print("error $e ........................");
       return [];
     }
   }
@@ -273,7 +275,8 @@ class FirebaseHomeRepo extends HomeRepo {
         .get();
     return snapshot.docs.map((doc) => doc.id).toList();
   }
-    @override
+
+  @override
   Future<List<String>> getFollowingUids(String uid) async {
     final snapshot = await firebaseFirestore
         .collection('users')
@@ -281,5 +284,20 @@ class FirebaseHomeRepo extends HomeRepo {
         .collection('Following')
         .get();
     return snapshot.docs.map((doc) => doc.id).toList();
+  }
+
+  Future<List<ProfileUser>> searchUsers(String searchTerm) async {
+    try {
+      QuerySnapshot snapshot = await firebaseFirestore
+          .collection('users')
+          .where('email', isGreaterThanOrEqualTo: searchTerm)
+          .where('email', isLessThanOrEqualTo: '$searchTerm\uf8ff')
+          .get();
+      return snapshot.docs
+          .map((doc) => ProfileUser.fromJson(doc.data() as Map<String, dynamic>))
+          .toList();
+    } catch (e) {
+      return [];
+    }
   }
 }
